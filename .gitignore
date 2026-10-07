@@ -14,3 +14,7 @@ venv/
 # 微信开发者工具个人配置
 project.private.config.json
 **/project.private.config.json
+
+backend/tools/caddy.exe
+backend/caddy-data/
+backend/logs/
