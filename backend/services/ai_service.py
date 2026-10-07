@@ -27,35 +27,42 @@ def analyze_message(message: str) -> dict[str, object]:
 
     try:
         client = OpenAI(api_key=api_key, base_url="https://api.deepseek.com")
-        response = client.chat.completions.create(
-            model=os.getenv("DEEPSEEK_MODEL", "deepseek-flash"),
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "请分析家长消息，只输出 JSON。返回 type、priority、need_teacher、"
-                        "emotion、summary 五个字段。type 仅能是 leave_request、public_info、"
-                        "teacher_feedback、general；priority 仅能是 low、medium、high；"
-                        "emotion 仅能是 normal、angry。"
-                        "分类规则：包含“怎么办”“怎么回事”“投诉”时为 teacher_feedback、"
-                        "high、angry；包含“请假”时为 leave_request、medium、normal；"
-                        "包含“几点”“什么时候”时为 public_info、low、normal。"
-                        "当 emotion 为 angry 时，summary 必须使用“事实：…；家长诉求：…”格式，"
-                        "提取可核实事实和诉求，不要把原始消息直接当作事实。"
-                    ),
-                },
-                {"role": "user", "content": message},
-            ],
-            response_format={"type": "json_object"},
-            temperature=0.2,
-            max_tokens=300,
-        )
-        content = response.choices[0].message.content
-        return json.loads(content or "{}")
-    except (json.JSONDecodeError, IndexError, TypeError, ValueError):
-        return _fallback_analysis()
+        for _ in range(2):
+            response = client.chat.completions.create(
+                model=os.getenv("DEEPSEEK_MODEL", "deepseek-flash"),
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "请分析家长消息，只输出一个 JSON 对象，且必须包含 type、priority、"
+                            "need_teacher、emotion、summary 五个字段；need_teacher 必须是布尔值。"
+                            "type 仅能是 leave_request、public_info、teacher_feedback、general；"
+                            "priority 仅能是 low、medium、high；emotion 仅能是 normal、angry。"
+                            "分类规则：包含“怎么办”“怎么回事”“投诉”时为 teacher_feedback、"
+                            "high、angry；包含“请假”时为 leave_request、medium、normal；"
+                            "包含“几点”“什么时候”时为 public_info、low、normal。"
+                            "当 emotion 为 angry 时，summary 必须使用“事实：…；家长诉求：…”格式，"
+                            "提取可核实事实和诉求，不要把原始消息直接当作事实。"
+                        ),
+                    },
+                    {"role": "user", "content": message},
+                ],
+                response_format={"type": "json_object"},
+                extra_body={"thinking": {"type": "disabled"}},
+                temperature=0.2,
+                max_tokens=512,
+            )
+            content = response.choices[0].message.content
+            if not isinstance(content, str) or not content.strip():
+                continue
+            try:
+                analysis = json.loads(content)
+            except json.JSONDecodeError:
+                continue
+            return analysis if isinstance(analysis, dict) else _fallback_analysis()
     except Exception:
         return _fallback_analysis()
+    return _fallback_analysis()
 
 
 def validate_analysis(analysis: dict[str, object]) -> dict[str, str | bool]:
