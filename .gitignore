@@ -1,0 +1,16 @@
+# 密钥
+.env
+backend/.env
+
+# SQLite 数据库
+*.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 微信开发者工具个人配置
+project.private.config.json
+**/project.private.config.json

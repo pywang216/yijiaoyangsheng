@@ -1,0 +1,77 @@
+<view class="page-wrap">
+  <view class="intro">
+    <view class="eyebrow">家校沟通</view>
+    <view class="title">请告诉我们您的诉求</view>
+    <view class="subtitle">系统会记录信息，并安排后续处理。</view>
+  </view>
+
+  <view class="form-card">
+    <view class="field-label">家长编号</view>
+    <input class="input" placeholder-class="input-placeholder" placeholder="例如：001" value="{{parentId}}" bindinput="onParentIdInput" />
+
+    <view class="field-label">学生姓名</view>
+    <input class="input" placeholder-class="input-placeholder" placeholder="请输入学生姓名" value="{{studentName}}" bindinput="onStudentNameInput" />
+
+    <view class="field-label">家长诉求</view>
+    <textarea class="message-input" placeholder="请描述需要老师了解或协助的事情" value="{{message}}" bindinput="onMessageInput" maxlength="500" auto-height />
+
+    <button class="submit-button" loading="{{isSubmitting}}" disabled="{{isSubmitting}}" bindtap="submitMessage">
+      提交诉求
+    </button>
+  </view>
+
+  <view wx:if="{{submitSuccess}}" class="success-panel">
+    <view class="panel-title">已成功提交</view>
+    <view class="panel-description">系统已记录您的诉求，请留意后续反馈。</view>
+  </view>
+
+  <view wx:if="{{submitError}}" class="error-panel">
+    <view class="panel-title">提交未完成</view>
+    <view>{{submitError}}</view>
+    <view class="hint">请检查网络后再次提交。</view>
+  </view>
+
+  <view wx:if="{{messageId}}" class="result-card">
+    <view class="result-header">
+      <view>
+        <view class="panel-title">当前处理进度</view>
+        <view class="result-hint">可随时刷新查看最新反馈</view>
+      </view>
+      <button class="refresh-result" loading="{{isRefreshing}}" disabled="{{isRefreshing}}" bindtap="refreshDetail">刷新结果</button>
+    </view>
+    <view wx:if="{{detail}}" class="status-line">
+      <view class="status-label">处理状态</view>
+      <view class="status-value">{{detail.message.statusText}}</view>
+    </view>
+    <view wx:else class="reply-placeholder">正在获取处理结果。</view>
+  </view>
+
+  <view wx:if="{{detailError}}" class="error-panel">
+    <view class="panel-title">处理结果暂未获取</view>
+    <view>{{detailError}}</view>
+    <button class="refresh-result" bindtap="refreshDetail">重新获取</button>
+  </view>
+
+  <view wx:if="{{detail}}" class="reply-card">
+    <view class="reply-card-header system-header">
+      <view class="reply-type">系统反馈</view>
+      <view class="reply-badge">自动回复</view>
+    </view>
+    <view wx:if="{{detail.auto_reply}}" class="reply-content">{{detail.auto_reply.content}}</view>
+    <view wx:else class="reply-placeholder">当前没有系统自动回复。</view>
+  </view>
+
+  <view wx:if="{{detail}}" class="reply-card teacher-reply">
+    <view class="reply-card-header">
+      <view class="reply-type">教师回复</view>
+      <view class="reply-badge teacher-badge">人工回复</view>
+    </view>
+    <view wx:if="{{detail.replies.length}}">
+      <view wx:for="{{detail.replies}}" wx:key="id" class="reply-item">
+        <view class="reply-content">{{item.content}}</view>
+        <view class="reply-time">{{item.create_time}}</view>
+      </view>
+    </view>
+    <view wx:else class="reply-placeholder">教师暂未回复，请耐心等待。</view>
+  </view>
+</view>

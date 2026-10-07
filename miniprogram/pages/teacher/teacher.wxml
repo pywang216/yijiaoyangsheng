@@ -1,0 +1,65 @@
+<view class="page-wrap">
+  <view class="page-header">
+    <view class="eyebrow">教师工作台</view>
+    <view class="title">教师任务中心</view>
+    <view class="subtitle">查看家长诉求，完成处理并及时反馈。</view>
+  </view>
+
+  <button class="refresh-button" loading="{{isLoading}}" disabled="{{isLoading}}" bindtap="loadMessages">刷新任务</button>
+
+  <view wx:if="{{loadError}}" class="error-panel">
+    <view>{{loadError}}</view>
+    <button class="retry-button" bindtap="loadMessages">重新加载</button>
+  </view>
+
+  <view wx:if="{{!isLoading && !loadError && messages.length === 0}}" class="empty-panel">
+    <view class="empty-title">暂无待处理消息</view>
+    <view class="empty-subtitle">新的家长诉求会显示在这里。</view>
+  </view>
+
+  <view wx:for="{{messages}}" wx:key="id" class="message-card {{item.priority === 'high' ? 'high-priority' : ''}}">
+    <view class="card-top">
+      <view>
+        <view class="student-name">{{item.student_name}}</view>
+        <view class="time-text">{{item.createTimeText}}</view>
+      </view>
+      <view class="status-tag status-{{item.status}}">{{item.statusText}}</view>
+    </view>
+
+    <view wx:if="{{item.priority === 'high'}}" class="priority-tag">高优先级 · 请优先处理</view>
+
+    <view class="section-label">家长原文</view>
+    <view class="parent-message">{{item.message}}</view>
+
+    <view wx:if="{{item.summary}}" class="ai-summary">
+      <view class="section-label">AI 摘要</view>
+      <view>{{item.summary}}</view>
+    </view>
+    <view wx:else class="extension-placeholder">暂无 AI 摘要。</view>
+
+    <view class="ai-meta">
+      <view class="meta-chip">{{item.priorityText}}</view>
+      <view class="meta-chip {{item.emotion === 'angry' ? 'emotion-angry' : ''}}">{{item.emotionText}}</view>
+      <view class="meta-chip {{item.needTeacherClass}}">{{item.needTeacherText}}</view>
+    </view>
+
+    <view class="action-row">
+      <button class="status-button approved" disabled="{{updatingId === item.id}}" data-id="{{item.id}}" data-status="approved" bindtap="changeStatus">同意</button>
+      <button class="status-button rejected" disabled="{{updatingId === item.id}}" data-id="{{item.id}}" data-status="rejected" bindtap="changeStatus">拒绝</button>
+      <button class="status-button waiting" disabled="{{updatingId === item.id}}" data-id="{{item.id}}" data-status="waiting_parent" bindtap="changeStatus">请家长补充</button>
+    </view>
+
+    <button class="reply-toggle" disabled="{{updatingId === item.id}}" data-id="{{item.id}}" bindtap="openReply">教师回复</button>
+
+    <view wx:if="{{activeReplyId === item.id}}" class="reply-editor">
+      <view class="section-label">发送给家长的回复</view>
+      <textarea class="reply-input" placeholder="请输入给家长的回复" value="{{replyContent}}" bindinput="onReplyInput" maxlength="500" auto-height />
+      <view class="reply-actions">
+        <button class="cancel-button" bindtap="closeReply">取消</button>
+        <button class="send-button" disabled="{{updatingId === item.id}}" data-id="{{item.id}}" bindtap="submitReply">发送回复</button>
+      </view>
+    </view>
+
+    <view wx:if="{{lastVerifiedReplyMessageId === item.id}}" class="reply-confirmation">已通过详情接口确认回复保存。</view>
+  </view>
+</view>
