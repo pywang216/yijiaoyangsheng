@@ -38,11 +38,30 @@ def analyze_message(message: str) -> dict[str, object]:
                             "need_teacher、emotion、summary 五个字段；need_teacher 必须是布尔值。"
                             "type 仅能是 leave_request、public_info、teacher_feedback、general；"
                             "priority 仅能是 low、medium、high；emotion 仅能是 normal、angry。"
-                            "分类规则：包含“怎么办”“怎么回事”“投诉”时为 teacher_feedback、"
-                            "high、angry；包含“请假”时为 leave_request、medium、normal；"
-                            "包含“几点”“什么时候”时为 public_info、low、normal。"
+                            "请假申请归为 leave_request；公开信息询问归为 public_info；"
+                            "希望教师了解、反馈或调整具体事项的诉求归为 teacher_feedback；"
+                            "其他消息归为 general。"
+                            "priority：普通公开信息和非紧急事项为 low；需要教师处理的普通诉求、"
+                            "请假、学习情况和座位问题为 medium；只有明显紧急、安全风险、"
+                            "严重冲突或强烈投诉才为 high。"
+                            "emotion：只有辱骂或攻击教师、强烈指责、连续质问、明确投诉或威胁投诉、"
+                            "明显愤怒敌对时才为 angry；担心、不满意、请求调整、影响学习、"
+                            "希望老师关注及礼貌反馈问题都为 normal。"
+                            "不要仅因“看不清”“影响听课”“能不能调整”判为 high 或 angry。"
                             "当 emotion 为 angry 时，summary 必须使用“事实：…；家长诉求：…”格式，"
                             "提取可核实事实和诉求，不要把原始消息直接当作事实。"
+                            "示例1：孩子坐后排看不清黑板，能不能调到前面？"
+                            "输出 JSON：{\"type\":\"teacher_feedback\",\"priority\":\"medium\","
+                            "\"need_teacher\":true,\"emotion\":\"normal\","
+                            "\"summary\":\"家长反映孩子坐后排看不清黑板，希望教师考虑调换座位。\"}。"
+                            "示例2：孩子最近数学有些跟不上，希望老师关注一下。"
+                            "输出 JSON：{\"type\":\"teacher_feedback\",\"priority\":\"medium\","
+                            "\"need_teacher\":true,\"emotion\":\"normal\","
+                            "\"summary\":\"家长反映孩子数学学习有些跟不上，希望教师关注。\"}。"
+                            "示例3：你们老师到底怎么回事？问了几次都没人管，我要投诉！"
+                            "输出 JSON：{\"type\":\"teacher_feedback\",\"priority\":\"high\","
+                            "\"need_teacher\":true,\"emotion\":\"angry\","
+                            "\"summary\":\"事实：家长反映多次询问尚未得到回应；家长诉求：希望问题得到处理，并表示将投诉。\"}。"
                         ),
                     },
                     {"role": "user", "content": message},
@@ -113,14 +132,14 @@ def apply_message_rules(
     """执行已确认的 MVP 关键词分类规则，避免模型分类漂移。"""
     result = dict(analysis)
     if any(keyword in message for keyword in ("怎么办", "怎么回事", "投诉")):
-        result.update(
-            {
-                "type": "teacher_feedback",
-                "priority": "high",
-                "need_teacher": True,
-                "emotion": "angry",
-            }
-        )
+        result.update({"type": "teacher_feedback", "need_teacher": True})
+        if result["priority"] == "low":
+            result["priority"] = "medium"
+        if any(
+            phrase in message
+            for phrase in ("你们老师到底怎么回事", "问了几次都没人管", "我要投诉")
+        ):
+            result.update({"priority": "high", "emotion": "angry"})
     elif "请假" in message:
         result.update(
             {
