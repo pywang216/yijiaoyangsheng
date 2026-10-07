@@ -12,9 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . ./
 
-# 使用干净数据库写入演示通知，不复制本机消息记录。
-RUN python seed_knowledge.py
-
 EXPOSE 8080
 
-CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+# 每次容器启动先初始化演示知识库，再启动 FastAPI。
+CMD ["sh", "-c", "python seed_knowledge.py && exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]
