@@ -105,6 +105,53 @@ test('家长切换两个孩子时，只显示接口返回的对应班级和教�
   assert.deepEqual(seenStudentIds, [1, 3]);
 });
 
+test('王强父亲的完整称呼不随孩子切换丢失，班级教师随选择更新', async () => {
+  const page = loadPage('../../miniprogram/pages/v2-parent/home', {
+    getCurrentUser: async () => ({ name: '王强父亲（演示）', role: 'parent' }),
+    getParentStudents: async () => [
+      { student_id: 1, name: '王强', relation: '父亲', class_info: { grade: 3, name: '2班' } },
+      { student_id: 3, name: '王小禾', relation: '父亲', class_info: { grade: 3, name: '3班' } }
+    ],
+    getStudentTeachers: async (id) => id === 1
+      ? [{ teacher_id: 5, name: '李老师', subject: '语文' }, { teacher_id: 6, name: '王老师', subject: '数学' }]
+      : [{ teacher_id: 6, name: '王老师', subject: '数学' }, { teacher_id: 7, name: '陈老师', subject: '语文' }],
+    getParentMessages: async () => []
+  }, { logout: () => {}, openRoleHome: () => true });
+
+  await page.onShow();
+  assert.equal(page.data.userName, '王强/王小禾父亲');
+  assert.equal(page.data.selectedStudent.class_info.name, '2班');
+  assert.deepEqual(page.data.teachers.map((item) => item.name), ['李老师', '王老师']);
+
+  await page.selectStudent({ currentTarget: { dataset: { id: 3 } } });
+  assert.equal(page.data.userName, '王强/王小禾父亲');
+  assert.equal(page.data.selectedStudent.class_info.name, '3班');
+  assert.deepEqual(page.data.teachers.map((item) => item.name), ['王老师', '陈老师']);
+  await page.loadPage();
+  assert.equal(page.data.userName, '王强/王小禾父亲');
+});
+
+test('家长称呼兼容单孩子、不同关系和无绑定学生', async () => {
+  const cases = [
+    { students: [{ student_id: 2, name: '李明', relation: '家长' }], expected: '李明家长' },
+    { students: [
+      { student_id: 1, name: '王强', relation: '父亲' },
+      { student_id: 3, name: '王小禾', relation: '母亲' }
+    ], expected: '王强/王小禾家长' },
+    { students: [], expected: '后端用户姓名' }
+  ];
+  for (const { students, expected } of cases) {
+    const page = loadPage('../../miniprogram/pages/v2-parent/home', {
+      getCurrentUser: async () => ({ name: '后端用户姓名', role: 'parent' }),
+      getParentStudents: async () => students,
+      getStudentTeachers: async () => [],
+      getParentMessages: async () => []
+    }, { logout: () => {}, openRoleHome: () => true });
+    await page.onShow();
+    assert.equal(page.data.userName, expected);
+  }
+});
+
 test('家长关系页只呈现后端返回的关联学生', async () => {
   const page = loadPage('../../miniprogram/pages/v2-parent/home', {
     getCurrentUser: async () => ({ name: '家长乙', role: 'parent' }),

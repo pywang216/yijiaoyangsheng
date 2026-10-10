@@ -341,6 +341,10 @@ class DirectedMessageApiTests(unittest.TestCase):
             "/v2/parent/messages", headers=self.father_headers
         ).json()
         self.assertEqual([item["id"] for item in father_list], [own_id])
+        li_list = self.client.get(
+            "/v2/parent/messages", headers=self.li_parent_headers
+        ).json()
+        self.assertEqual([item["id"] for item in li_list], [other_id])
         self.assertEqual(
             self.client.get(f"/v2/messages/{other_id}", headers=self.father_headers).status_code,
             404,

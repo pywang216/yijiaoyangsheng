@@ -35,6 +35,7 @@ class RelationApiTests(unittest.TestCase):
             "demo_parent_wang_father",
             "demo_parent_li",
             "demo_teacher_wang",
+            "demo_teacher_li",
         ):
             set_demo_password(username, TEST_PASSWORD, cls.engine)
 
@@ -54,6 +55,7 @@ class RelationApiTests(unittest.TestCase):
         cls.parent_headers = cls._login_headers("demo_parent_wang_father")
         cls.other_parent_headers = cls._login_headers("demo_parent_li")
         cls.teacher_headers = cls._login_headers("demo_teacher_wang")
+        cls.li_teacher_headers = cls._login_headers("demo_teacher_li")
 
     @classmethod
     def tearDownClass(cls):
@@ -123,6 +125,31 @@ class RelationApiTests(unittest.TestCase):
         )
         self.assertTrue(all(item["subject"] == "数学" for item in assignments))
         self.assertTrue(all(item["is_head_teacher"] is False for item in assignments))
+
+    def test_second_family_and_chinese_teacher_have_their_own_relations(self):
+        parent_response = self.client.get(
+            "/parent/students", headers=self.other_parent_headers
+        )
+        self.assertEqual(parent_response.status_code, 200)
+        self.assertEqual(
+            [
+                (item["name"], item["relation"], item["class_info"]["name"])
+                for item in parent_response.json()
+            ],
+            [("李明", "家长", "2班")],
+        )
+
+        teacher_response = self.client.get(
+            "/teacher/classes", headers=self.li_teacher_headers
+        )
+        self.assertEqual(teacher_response.status_code, 200)
+        self.assertEqual(
+            [
+                (item["class_info"]["name"], item["subject"], item["is_head_teacher"])
+                for item in teacher_response.json()
+            ],
+            [("2班", "语文", True)],
+        )
 
     def test_parent_cannot_query_unbound_student_even_in_same_class(self):
         li_id = self._student_id("DEMO-30202")

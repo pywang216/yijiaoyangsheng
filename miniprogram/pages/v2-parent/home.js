@@ -9,6 +9,14 @@ const {
 const { displayMessage, formatTime } = require('../../utils/message-view');
 const { logout, openRoleHome } = require('../../utils/session');
 
+function parentDisplayName(students, fallbackName) {
+  if (students.length === 0) return fallbackName;
+  const relation = students[0].relation;
+  const title = relation && students.every((item) => item.relation === relation)
+    ? relation : '家长';
+  return `${students.map((item) => item.name).join('/')}${title}`;
+}
+
 Page({
   data: {
     userName: '',
@@ -54,7 +62,7 @@ Page({
       ) || students[0] || null;
       const changed = (selected ? selected.student_id : null) !== this.data.selectedStudentId;
       this.setData({
-        userName: user.name,
+        userName: parentDisplayName(students, user.name),
         students,
         selectedStudentId: selected ? selected.student_id : null,
         selectedStudent: selected,
