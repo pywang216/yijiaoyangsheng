@@ -1,0 +1,39 @@
+.login-page {
+  padding-top: 90rpx;
+}
+
+.login-heading {
+  margin-bottom: 42rpx;
+}
+
+.field-label {
+  margin-bottom: 12rpx;
+  font-size: 27rpx;
+  font-weight: 700;
+}
+
+.login-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 94rpx;
+  margin-bottom: 28rpx;
+  padding: 0 22rpx;
+  border: 2rpx solid #dbe2ea;
+  border-radius: 14rpx;
+  background: #ffffff;
+  font-size: 30rpx;
+}
+
+.primary-button {
+  width: 100%;
+  margin-top: 12rpx;
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.retry-button {
+  margin: 16rpx 0 0;
+  background: #ffffff;
+  color: #9f1239;
+}

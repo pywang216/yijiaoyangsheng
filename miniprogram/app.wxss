@@ -12,3 +12,64 @@ button {
 button::after {
   border: none;
 }
+
+.v2-page {
+  padding: 32rpx 28rpx 60rpx;
+}
+
+.v2-card {
+  margin-bottom: 22rpx;
+  padding: 30rpx;
+  border-radius: 22rpx;
+  background: #ffffff;
+  box-shadow: 0 8rpx 28rpx rgba(31, 41, 55, 0.05);
+}
+
+.v2-eyebrow {
+  color: #2563eb;
+  font-size: 24rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+}
+
+.v2-title {
+  margin: 8rpx 0;
+  font-size: 42rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.v2-muted {
+  color: #667085;
+  font-size: 26rpx;
+}
+
+.v2-button {
+  box-sizing: border-box;
+  min-height: 82rpx;
+  padding: 0 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  line-height: 1.3;
+}
+
+.v2-error,
+.v2-empty {
+  margin-top: 16rpx;
+  padding: 22rpx;
+  border-radius: 14rpx;
+  font-size: 26rpx;
+}
+
+.v2-error {
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+.v2-empty {
+  background: #f8fafc;
+  color: #667085;
+}

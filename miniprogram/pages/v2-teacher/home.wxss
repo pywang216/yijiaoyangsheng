@@ -1,0 +1,46 @@
+.home-header,
+.class-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.home-header {
+  margin-bottom: 30rpx;
+}
+
+.logout-button {
+  flex-shrink: 0;
+  margin: 0 0 0 12rpx;
+  padding: 0 12rpx;
+  background: #eef2f7;
+  color: #475467;
+  font-size: 25rpx;
+}
+
+.refresh-button {
+  margin: 0 0 22rpx;
+  background: #ffffff;
+  color: #2563eb;
+  border: 2rpx solid #bfdbfe;
+}
+
+.class-name {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.head-badge {
+  flex-shrink: 0;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 24rpx;
+}
+
+.retry-button {
+  margin: 16rpx 0 0;
+  background: #ffffff;
+  color: #9f1239;
+}

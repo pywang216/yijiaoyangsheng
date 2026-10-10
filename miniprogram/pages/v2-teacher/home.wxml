@@ -1,0 +1,29 @@
+<view class="v2-page">
+  <view class="home-header">
+    <view>
+      <view class="v2-eyebrow">教师端 · 班级关系</view>
+      <view wx:if="{{userName}}" class="v2-title">{{userName}}，您好</view>
+      <view wx:else class="v2-title">我的任教班级</view>
+      <view class="v2-muted">查看您当前负责的全部班级。</view>
+    </view>
+    <button class="logout-button" bindtap="logout">退出</button>
+  </view>
+
+  <button class="v2-button refresh-button" loading="{{isLoading}}" disabled="{{isLoading}}" bindtap="loadPage">刷新班级</button>
+  <view wx:if="{{isLoading}}" class="v2-card v2-muted">正在加载任教班级…</view>
+  <view wx:if="{{loadError}}" class="v2-error">
+    <view>{{loadError}}</view>
+    <button class="v2-button retry-button" bindtap="loadPage">重新加载</button>
+  </view>
+  <view wx:if="{{!isLoading && !loadError && classes.length === 0}}" class="v2-empty">暂未查询到任教班级，请联系学校核对任教关系。</view>
+
+  <view wx:if="{{!isLoading && !loadError}}">
+    <view wx:for="{{classes}}" wx:key="key" class="v2-card class-card">
+      <view class="class-line">
+        <view class="class-name">{{item.class_info.grade}}年级 · {{item.class_info.name}}</view>
+        <view wx:if="{{item.is_head_teacher}}" class="head-badge">班主任</view>
+      </view>
+      <view class="v2-muted">{{item.class_info.school_year}} 学年 · {{item.subject}}</view>
+    </view>
+  </view>
+</view>

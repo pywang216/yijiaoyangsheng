@@ -1,27 +1,13 @@
 {
   "pages": [
-    "pages/parent/parent",
-    "pages/teacher/teacher"
+    "pages/login/login",
+    "pages/v2-parent/home",
+    "pages/v2-teacher/home"
   ],
   "window": {
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "以教养生",
     "backgroundColor": "#f5f7fb"
-  },
-  "tabBar": {
-    "color": "#6b7280",
-    "selectedColor": "#2563eb",
-    "backgroundColor": "#ffffff",
-    "list": [
-      {
-        "pagePath": "pages/parent/parent",
-        "text": "家长端"
-      },
-      {
-        "pagePath": "pages/teacher/teacher",
-        "text": "教师端"
-      }
-    ]
   }
 }

@@ -1,0 +1,68 @@
+.home-header,
+.teacher-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.home-header {
+  margin-bottom: 30rpx;
+}
+
+.logout-button {
+  flex-shrink: 0;
+  margin: 0 0 0 12rpx;
+  padding: 0 12rpx;
+  background: #eef2f7;
+  color: #475467;
+  font-size: 25rpx;
+}
+
+.section-title {
+  margin: 24rpx 0 16rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.student-switch {
+  display: flex;
+  gap: 12rpx;
+  flex-wrap: wrap;
+  margin-bottom: 18rpx;
+}
+
+.student-button {
+  margin: 0;
+  padding: 0 24rpx;
+  border-radius: 14rpx;
+  background: #e9edf4;
+  color: #475467;
+  font-size: 27rpx;
+}
+
+.student-button.selected {
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.student-name,
+.teacher-name {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.head-badge {
+  flex-shrink: 0;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 24rpx;
+}
+
+.retry-button {
+  margin: 16rpx 0 0;
+  background: #ffffff;
+  color: #9f1239;
+}

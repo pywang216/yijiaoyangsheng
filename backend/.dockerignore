@@ -1,5 +1,6 @@
 .env
 messages.db
+*.db
 messages.db-*
 *.db-journal
 *.db-shm

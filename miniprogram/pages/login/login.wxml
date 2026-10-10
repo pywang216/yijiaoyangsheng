@@ -1,0 +1,19 @@
+<view class="v2-page login-page">
+  <view class="login-heading">
+    <view class="v2-eyebrow">家校缓冲阀</view>
+    <view class="v2-title">欢迎回来</view>
+    <view class="v2-muted">登录后查看与您相关的班级信息。</view>
+  </view>
+
+  <view class="v2-card">
+    <view class="field-label">账号</view>
+    <input class="login-input" placeholder="请输入演示账号" value="{{username}}" bindinput="onUsernameInput" disabled="{{isChecking || isSubmitting}}" />
+    <view class="field-label">密码</view>
+    <input class="login-input" password placeholder="请输入密码" value="{{password}}" bindinput="onPasswordInput" disabled="{{isChecking || isSubmitting}}" />
+    <button class="v2-button primary-button" loading="{{isChecking || isSubmitting}}" disabled="{{isChecking || isSubmitting}}" bindtap="submitLogin">{{isChecking ? '正在确认身份' : '登录'}}</button>
+    <view wx:if="{{error}}" class="v2-error">
+      <view>{{error}}</view>
+      <button wx:if="{{canRetrySession}}" class="v2-button retry-button" bindtap="onLoad">重试连接</button>
+    </view>
+  </view>
+</view>

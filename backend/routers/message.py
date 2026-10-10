@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from config import is_working_time
 from database import get_db
 from models.ai_result import AIResult
 from models.auto_reply import AutoReply
@@ -17,8 +16,7 @@ from schemas.message import (
     ReplyCreate,
     ReplyResponse,
 )
-from services.ai_service import apply_message_rules, analyze_message, validate_analysis
-from services.knowledge_service import find_knowledge
+from services.message_service import save_message, save_reply, save_status
 
 router = APIRouter(prefix="/message", tags=["消息"])
 
@@ -28,38 +26,7 @@ def send_message(
     parent_message: ParentMessage, db: Session = Depends(get_db)
 ) -> dict[str, str | int]:
     """校验并保存家长消息及其模拟 AI 分析结果。"""
-    message_record = Message(**parent_message.model_dump())
-    db.add(message_record)
-    db.flush()
-
-    analysis = validate_analysis(analyze_message(parent_message.message))
-    analysis = validate_analysis(apply_message_rules(parent_message.message, analysis))
-    knowledge = (
-        find_knowledge(parent_message.message, db)
-        if analysis["type"] == "public_info"
-        else None
-    )
-
-    if knowledge:
-        analysis["need_teacher"] = False
-        db.add(AutoReply(message_id=message_record.id, content=knowledge.content))
-    elif analysis["type"] == "public_info":
-        analysis["need_teacher"] = True
-        feedback = "您的问题已记录，将由教师进一步确认。"
-        if not is_working_time():
-            feedback = "您的问题已记录，将在教师工作时间提醒处理。"
-        db.add(AutoReply(message_id=message_record.id, content=feedback))
-    elif analysis["need_teacher"] and not is_working_time():
-        db.add(
-            AutoReply(
-                message_id=message_record.id,
-                content="已记录，将在工作时间处理。",
-            )
-        )
-
-    db.add(AIResult(message_id=message_record.id, **analysis))
-
-    db.commit()
+    message_record = save_message(db, **parent_message.model_dump())
 
     return {
         "message_id": message_record.id,
@@ -137,10 +104,7 @@ def update_message_status(
     if message_record is None:
         raise HTTPException(status_code=404, detail="消息不存在")
 
-    message_record.status = status_update.status
-    db.commit()
-    db.refresh(message_record)
-    return message_record
+    return save_status(db, message_record, status_update.status)
 
 
 @router.post("/{message_id}/reply", response_model=ReplyResponse)
@@ -152,10 +116,4 @@ def create_reply(
     if message_record is None:
         raise HTTPException(status_code=404, detail="消息不存在")
 
-    reply_record = Reply(message_id=message_record.id, content=reply.content)
-    db.add(reply_record)
-    if message_record.status == "pending":
-        message_record.status = "processed"
-    db.commit()
-    db.refresh(reply_record)
-    return reply_record
+    return save_reply(db, message_record, reply.content)
