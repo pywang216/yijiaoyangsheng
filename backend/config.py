@@ -12,6 +12,11 @@ def legacy_message_api_enabled() -> bool:
     return os.getenv("ENABLE_LEGACY_MESSAGE_API", "").strip().lower() == "true"
 
 
+def demo_mode_enabled() -> bool:
+    """只有显式设为 true 才在容器启动时写入虚构演示数据。"""
+    return os.getenv("DEMO_MODE", "").strip().lower() == "true"
+
+
 WORK_TIMEZONE = os.getenv("WORK_TIMEZONE", "Asia/Shanghai")
 WORK_START_TIME = os.getenv("WORK_START_TIME", "09:00")
 WORK_END_TIME = os.getenv("WORK_END_TIME", "18:00")

@@ -14,5 +14,5 @@ COPY . ./
 
 EXPOSE 8080
 
-# 每次容器启动先初始化演示知识库，再启动 FastAPI。
-CMD ["sh", "-c", "python seed_knowledge.py && exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]
+# 先建表；仅在 DEMO_MODE=true 时写入虚构演示数据，成功后再启动服务。
+CMD ["sh", "-c", "python startup_init.py && exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]

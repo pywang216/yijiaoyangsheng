@@ -46,13 +46,15 @@ DEMO_TEACHER_CLASSES = [
 ]
 
 
-def _demo_password_hash() -> str:
-    """使用一次性随机口令及独立盐；演示阶段不提供登录口令。"""
-    return hash_password(secrets.token_urlsafe(32))
+def _demo_password_hash(password: str | None = None) -> str:
+    """使用提供的初始密码，或为普通种子脚本生成一次性随机口令。"""
+    return hash_password(password or secrets.token_urlsafe(32))
 
 
-def seed_users(database_engine: Engine = engine) -> None:
-    """按稳定业务标识补齐演示数据；再次执行不会重复插入。"""
+def seed_users(
+    database_engine: Engine = engine, initial_passwords: dict[str, str] | None = None
+) -> None:
+    """按稳定业务标识补齐演示数据；仅为新用户写入可选初始密码。"""
     initialize_database(database_engine)
     with Session(database_engine) as db:
         classes = {}
@@ -78,7 +80,9 @@ def seed_users(database_engine: Engine = engine) -> None:
             if user is None:
                 user = User(
                     username=username,
-                    password_hash=_demo_password_hash(),
+                    password_hash=_demo_password_hash(
+                        initial_passwords.get(username) if initial_passwords else None
+                    ),
                     name=name,
                     role=role,
                 )
