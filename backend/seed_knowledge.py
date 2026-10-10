@@ -1,8 +1,9 @@
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import Engine, select
+from sqlalchemy.orm import Session
 
-from database import SessionLocal, engine
+from database import engine, initialize_database
 from models.knowledge_base import KnowledgeBase
 
 DEMO_NOTICES = [
@@ -29,11 +30,10 @@ DEMO_NOTICES = [
 ]
 
 
-def seed_knowledge() -> None:
+def seed_knowledge(database_engine: Engine = engine) -> None:
     """写入演示通知；同标题记录已存在时跳过。"""
-    KnowledgeBase.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
+    initialize_database(database_engine)
+    with Session(database_engine) as db:
         existing_titles = set(db.scalars(select(KnowledgeBase.title)).all())
         notices_to_add = [
             KnowledgeBase(**notice)
@@ -43,8 +43,6 @@ def seed_knowledge() -> None:
         db.add_all(notices_to_add)
         db.commit()
         print(f"新增 {len(notices_to_add)} 条演示通知。")
-    finally:
-        db.close()
 
 
 if __name__ == "__main__":

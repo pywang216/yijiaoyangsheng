@@ -27,7 +27,7 @@ from models.student import Student
 from models.teacher_class import TeacherClass  # noqa: F401 - 注册关系模型
 from models.user import User
 from routers.auth import router as auth_router
-from routers.message import router as legacy_message_router
+from routers.message import get_legacy_message_router
 from routers.message_v2 import router as message_v2_router
 from seed_users import seed_users
 from set_demo_password import set_demo_password
@@ -140,7 +140,10 @@ class DirectedMessageApiTests(unittest.TestCase):
         self.engine = create_engine(
             f"sqlite:///{self.database_file}", connect_args={"check_same_thread": False}
         )
-        self.env_patch = patch.dict(os.environ, {"JWT_SECRET_KEY": TEST_SECRET})
+        self.env_patch = patch.dict(
+            os.environ,
+            {"JWT_SECRET_KEY": TEST_SECRET, "ENABLE_LEGACY_MESSAGE_API": "true"},
+        )
         self.env_patch.start()
         self.ai_patch = patch(
             "services.message_service.analyze_message", side_effect=self._fake_ai
@@ -148,7 +151,7 @@ class DirectedMessageApiTests(unittest.TestCase):
         self.ai_patch.start()
         app = FastAPI()
         app.include_router(auth_router)
-        app.include_router(legacy_message_router)
+        app.include_router(get_legacy_message_router())
         app.include_router(message_v2_router)
 
         def test_get_db():

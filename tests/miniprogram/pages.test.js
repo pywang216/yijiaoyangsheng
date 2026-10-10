@@ -93,7 +93,8 @@ test('家长切换两个孩子时，只显示接口返回的对应班级和教�
     getStudentTeachers: async (id) => {
       seenStudentIds.push(id);
       return [{ teacher_id: id, name: `教师${id}`, subject: '数学', is_head_teacher: false }];
-    }
+    },
+    getParentMessages: async () => []
   }, { logout: () => {}, openRoleHome: () => true });
   await page.onShow();
   assert.equal(page.data.selectedStudent.name, '孩子甲');
@@ -112,7 +113,8 @@ test('家长关系页只呈现后端返回的关联学生', async () => {
     ],
     getStudentTeachers: async () => [
       { teacher_id: 5, name: '任课教师', subject: '语文', is_head_teacher: true }
-    ]
+    ],
+    getParentMessages: async () => []
   }, { logout: () => {}, openRoleHome: () => true });
   await page.onShow();
   assert.deepEqual(page.data.students.map((item) => item.name), ['仅关联的孩子']);
@@ -125,7 +127,8 @@ test('教师页展示同一教师的两个班级，不写死班级数据', async
     getTeacherClasses: async () => [
       { class_info: { id: 1, grade: 3, name: '2班' }, subject: '数学', is_head_teacher: false },
       { class_info: { id: 2, grade: 3, name: '3班' }, subject: '数学', is_head_teacher: false }
-    ]
+    ],
+    getTeacherMessages: async () => []
   }, { logout: () => {}, openRoleHome: () => true });
   await page.onShow();
   assert.deepEqual(page.data.classes.map((item) => item.class_info.name), ['2班', '3班']);
@@ -139,7 +142,8 @@ test('网络失败显示可重试错误；退出清除 Token 并回登录页', a
     getTeacherClasses: async () => {
       if (fail) throw new Error('网络连接失败，请重试。');
       return [];
-    }
+    },
+    getTeacherMessages: async () => []
   }, { logout: () => {}, openRoleHome: () => true });
   await page.onShow();
   assert.match(page.data.loadError, /网络连接失败/);

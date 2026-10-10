@@ -1,10 +1,9 @@
 <view class="v2-page">
   <view class="home-header">
     <view>
-      <view class="v2-eyebrow">家长端 · 班级关系</view>
-      <view wx:if="{{userName}}" class="v2-title">{{userName}}，您好</view>
-      <view wx:else class="v2-title">我的班级关系</view>
-      <view class="v2-muted">选择孩子，查看所在班级和任课教师。</view>
+      <view class="v2-eyebrow">家长端 · 定向留言</view>
+      <view class="v2-title">{{userName ? userName + '，您好' : '家校留言'}}</view>
+      <view class="v2-muted">选择孩子和教师，发送需要沟通的事情。</view>
     </view>
     <button class="logout-button" bindtap="logout">退出</button>
   </view>
@@ -18,29 +17,90 @@
   <view wx:if="{{!isLoading && !loadError}}">
     <view wx:if="{{students.length === 0}}" class="v2-empty">暂未绑定学生，请联系学校核对关系。</view>
     <view wx:else>
-      <view class="section-title">我的孩子</view>
+      <view class="section-title">1. 选择孩子</view>
       <view class="student-switch">
         <button wx:for="{{students}}" wx:key="student_id" class="student-button {{item.student_id === selectedStudentId ? 'selected' : ''}}" data-id="{{item.student_id}}" bindtap="selectStudent">{{item.name}}</button>
       </view>
-
-      <view wx:if="{{selectedStudent}}" class="v2-card">
+      <view wx:if="{{selectedStudent}}" class="v2-card student-card">
         <view class="student-name">{{selectedStudent.name}}</view>
         <view class="v2-muted">{{selectedStudent.class_info.grade}}年级 · {{selectedStudent.class_info.name}} · {{selectedStudent.class_info.school_year}} 学年</view>
       </view>
 
-      <view class="section-title">任课教师</view>
-      <view wx:if="{{isLoadingTeachers}}" class="v2-card v2-muted">正在加载教师信息…</view>
+      <view class="section-title">2. 选择接收教师</view>
+      <view wx:if="{{isLoadingTeachers}}" class="v2-card v2-muted">正在加载任课教师…</view>
       <view wx:if="{{teacherError}}" class="v2-error">
         <view>{{teacherError}}</view>
-        <button class="v2-button retry-button" bindtap="retryTeachers">重新加载</button>
+        <button class="v2-button retry-button" bindtap="retryTeachers">重试</button>
       </view>
       <view wx:if="{{!isLoadingTeachers && !teacherError && teachers.length === 0}}" class="v2-empty">该班级暂无任课教师信息。</view>
-      <view wx:for="{{teachers}}" wx:key="key" class="v2-card teacher-card">
+      <view wx:for="{{teachers}}" wx:key="key" class="v2-card teacher-card {{item.key === selectedTeacherKey ? 'teacher-selected' : ''}}" data-key="{{item.key}}" bindtap="selectTeacher">
         <view>
           <view class="teacher-name">{{item.name}}</view>
           <view class="v2-muted">{{item.subject}}</view>
         </view>
-        <view wx:if="{{item.is_head_teacher}}" class="head-badge">班主任</view>
+        <view class="teacher-tags">
+          <view wx:if="{{item.is_head_teacher}}" class="head-badge">班主任</view>
+          <view wx:if="{{item.key === selectedTeacherKey}}" class="selected-badge">已选择</view>
+        </view>
+      </view>
+
+      <view class="section-title">3. 写留言</view>
+      <view class="v2-card">
+        <textarea class="message-input" placeholder="请写下需要老师了解或协助的事情" value="{{message}}" bindinput="onMessageInput" maxlength="500" auto-height />
+        <button class="v2-button send-button" loading="{{isSending}}" disabled="{{isSending || isLoadingTeachers || !selectedTeacherId}}" bindtap="sendMessage">发送留言</button>
+        <view wx:if="{{!selectedTeacherId}}" class="v2-muted form-hint">请先选择接收教师。</view>
+        <view wx:if="{{sendError}}" class="v2-error">{{sendError}}</view>
+        <view wx:if="{{sendSuccess}}" class="success-note">{{sendSuccess}}</view>
+      </view>
+    </view>
+
+    <view class="section-heading">
+      <view class="section-title">我的留言</view>
+      <button class="v2-button small-button" loading="{{isLoadingMessages}}" disabled="{{isLoadingMessages}}" bindtap="loadMessages">刷新列表</button>
+    </view>
+    <view wx:if="{{isLoadingMessages}}" class="v2-card v2-muted">正在加载留言…</view>
+    <view wx:if="{{messageError}}" class="v2-error">
+      <view>{{messageError}}</view>
+      <button class="v2-button retry-button" bindtap="loadMessages">重试</button>
+    </view>
+    <view wx:if="{{!isLoadingMessages && !messageError && messages.length === 0}}" class="v2-empty">暂时没有留言记录。</view>
+    <view wx:if="{{!isLoadingMessages && !messageError}}">
+      <view wx:for="{{messages}}" wx:key="id" class="v2-card message-card" data-id="{{item.id}}" bindtap="openDetail">
+        <view class="message-top">
+          <view class="message-student">{{item.student_name}} · {{item.class_name}}</view>
+          <view class="status-tag status-{{item.status}}">{{item.statusText}}</view>
+        </view>
+        <view class="v2-muted">发给 {{item.recipient_teacher_name}} · {{item.createTimeText}}</view>
+        <view class="message-preview">{{item.message}}</view>
+        <view class="detail-link">查看处理结果 ›</view>
+      </view>
+    </view>
+
+    <view wx:if="{{selectedMessageId}}" class="v2-card detail-card">
+      <view class="section-heading">
+        <view class="section-title detail-title">留言详情</view>
+        <button class="v2-button small-button" bindtap="closeDetail">关闭</button>
+      </view>
+      <button class="v2-button refresh-button" loading="{{isLoadingDetail}}" disabled="{{isLoadingDetail}}" bindtap="refreshDetail">刷新处理结果</button>
+      <view wx:if="{{isLoadingDetail}}" class="v2-muted">正在获取处理结果…</view>
+      <view wx:if="{{detailError}}" class="v2-error">{{detailError}}，请点击刷新重试。</view>
+      <view wx:if="{{detail && !isLoadingDetail}}">
+        <view class="detail-status">当前状态：{{detail.message.statusText}}</view>
+        <view class="detail-label">我的原始留言</view>
+        <view class="original-message">{{detail.message.message}}</view>
+        <view class="reply-block system-block">
+          <view class="reply-heading">系统自动回复 / 反馈</view>
+          <view wx:if="{{detail.auto_reply}}" class="reply-content">{{detail.auto_reply.content}}</view>
+          <view wx:else class="v2-muted">暂无系统自动回复。</view>
+        </view>
+        <view class="reply-block teacher-block">
+          <view class="reply-heading">教师回复</view>
+          <view wx:if="{{detail.replies.length === 0}}" class="v2-muted">教师暂未回复。</view>
+          <view wx:for="{{detail.replies}}" wx:key="id" class="reply-item">
+            <view class="reply-content">{{item.content}}</view>
+            <view class="v2-muted">{{item.createTimeText}}</view>
+          </view>
+        </view>
       </view>
     </view>
   </view>

@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from config import legacy_message_api_enabled
 from database import get_db
 from models.ai_result import AIResult
 from models.auto_reply import AutoReply
@@ -18,10 +19,10 @@ from schemas.message import (
 )
 from services.message_service import save_message, save_reply, save_status
 
-router = APIRouter(prefix="/message", tags=["消息"])
+legacy_router = APIRouter(prefix="/message", tags=["消息"])
 
 
-@router.post("/send", response_model=MessageSendResponse)
+@legacy_router.post("/send", response_model=MessageSendResponse)
 def send_message(
     parent_message: ParentMessage, db: Session = Depends(get_db)
 ) -> dict[str, str | int]:
@@ -35,7 +36,7 @@ def send_message(
     }
 
 
-@router.get("/list", response_model=list[MessageListItem])
+@legacy_router.get("/list", response_model=list[MessageListItem])
 def list_messages(db: Session = Depends(get_db)) -> list[MessageListItem]:
     """查询并返回数据库中的全部消息记录。"""
     messages = db.query(Message).all()
@@ -69,7 +70,7 @@ def list_messages(db: Session = Depends(get_db)) -> list[MessageListItem]:
     return response_items
 
 
-@router.get("/{message_id}/detail", response_model=MessageDetailResponse)
+@legacy_router.get("/{message_id}/detail", response_model=MessageDetailResponse)
 def get_message_detail(
     message_id: int, db: Session = Depends(get_db)
 ) -> MessageDetailResponse:
@@ -93,7 +94,7 @@ def get_message_detail(
     )
 
 
-@router.put("/{message_id}/status", response_model=MessageResponse)
+@legacy_router.put("/{message_id}/status", response_model=MessageResponse)
 def update_message_status(
     message_id: int,
     status_update: MessageStatusUpdate,
@@ -107,7 +108,7 @@ def update_message_status(
     return save_status(db, message_record, status_update.status)
 
 
-@router.post("/{message_id}/reply", response_model=ReplyResponse)
+@legacy_router.post("/{message_id}/reply", response_model=ReplyResponse)
 def create_reply(
     message_id: int, reply: ReplyCreate, db: Session = Depends(get_db)
 ) -> Reply:
@@ -117,3 +118,10 @@ def create_reply(
         raise HTTPException(status_code=404, detail="消息不存在")
 
     return save_reply(db, message_record, reply.content)
+
+
+def get_legacy_message_router() -> APIRouter:
+    return legacy_router if legacy_message_api_enabled() else APIRouter()
+
+
+router = get_legacy_message_router()

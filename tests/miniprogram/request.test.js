@@ -67,9 +67,12 @@ test('云端模式继续使用 callContainer 和 X-WX-SERVICE', async () => {
   const api = loadRequest('cloud');
   api.setToken('cloud-test-token');
   await api.getTeacherClasses();
+  await api.getTeacherMessages(7);
   assert.equal(calls[0].path, '/teacher/classes');
   assert.equal(calls[0].header['X-WX-SERVICE'], 'jiaxiao-api');
   assert.equal(calls[0].header.Authorization, 'Bearer cloud-test-token');
+  assert.equal(calls[1].path, '/v2/teacher/messages?class_id=7');
+  assert.equal(calls[1].header.Authorization, 'Bearer cloud-test-token');
 });
 
 test('受保护接口返回 401 时清除 Token 并进入登录页', async () => {
@@ -107,4 +110,47 @@ test('网络失败给出可重试提示，不误删 Token', async () => {
   api.setToken('still-valid-token');
   await assert.rejects(api.getTeacherClasses(), /网络连接失败/);
   assert.equal(api.getToken(), 'still-valid-token');
+});
+
+test('六个 V2 留言接口均走统一请求层并携带 Token', async () => {
+  mockWx();
+  const calls = [];
+  wx.request = (options) => {
+    calls.push(options);
+    options.success({ statusCode: 200, data: {} });
+  };
+  const api = loadRequest('local');
+  api.setToken('v2-token');
+  await api.sendDirectedMessage({ student_id: 1, recipient_teacher_id: 6, message: '请老师关注' });
+  await api.getParentMessages();
+  await api.getTeacherMessages(2);
+  await api.getDirectedMessageDetail(9);
+  await api.updateDirectedMessageStatus(9, 'approved');
+  await api.createDirectedReply(9, '已收到');
+  assert.deepEqual(calls.map((call) => [call.method, call.url]), [
+    ['POST', 'http://127.0.0.1:8000/v2/messages'],
+    ['GET', 'http://127.0.0.1:8000/v2/parent/messages'],
+    ['GET', 'http://127.0.0.1:8000/v2/teacher/messages?class_id=2'],
+    ['GET', 'http://127.0.0.1:8000/v2/messages/9'],
+    ['PUT', 'http://127.0.0.1:8000/v2/messages/9/status'],
+    ['POST', 'http://127.0.0.1:8000/v2/messages/9/reply']
+  ]);
+  assert.ok(calls.every((call) => call.header.Authorization === 'Bearer v2-token'));
+  assert.deepEqual(calls[0].data, { student_id: 1, recipient_teacher_id: 6, message: '请老师关注' });
+  assert.deepEqual(calls[4].data, { status: 'approved' });
+  assert.deepEqual(calls[5].data, { content: '已收到' });
+});
+
+test('V2 403 显示无权限，401 清除会话并跳转', async () => {
+  const { redirects } = mockWx();
+  let statusCode = 403;
+  wx.request = (options) => options.success({ statusCode, data: { detail: 'hidden' } });
+  const api = loadRequest('local');
+  api.setToken('v2-token');
+  await assert.rejects(api.getDirectedMessageDetail(8), /无权限/);
+  assert.equal(api.getToken(), 'v2-token');
+  statusCode = 401;
+  await assert.rejects(api.getTeacherMessages(), (error) => error.statusCode === 401);
+  assert.equal(api.getToken(), '');
+  assert.deepEqual(redirects, ['/pages/login/login']);
 });

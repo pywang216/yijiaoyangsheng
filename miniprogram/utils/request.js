@@ -78,6 +78,9 @@ async function request({ url, method = 'GET', data, auth = false }) {
   if (response.statusCode >= 200 && response.statusCode < 300) {
     return response.data;
   }
+  if (response.statusCode === 403 && auth) {
+    throw apiError('无权限访问或处理这条信息。', 403);
+  }
   const detail = response.data && response.data.detail;
   throw apiError(
     typeof detail === 'string' ? detail : '请求未成功，请稍后重试。',
@@ -105,7 +108,32 @@ function getTeacherClasses() {
   return request({ url: '/teacher/classes', auth: true });
 }
 
-// V1 方法保持原有路径与调用方式；V2 留言接口留待第四阶段 B 接入。
+function sendDirectedMessage(data) {
+  return request({ url: '/v2/messages', method: 'POST', data, auth: true });
+}
+
+function getParentMessages() {
+  return request({ url: '/v2/parent/messages', auth: true });
+}
+
+function getTeacherMessages(classId) {
+  const query = classId ? `?class_id=${classId}` : '';
+  return request({ url: `/v2/teacher/messages${query}`, auth: true });
+}
+
+function getDirectedMessageDetail(messageId) {
+  return request({ url: `/v2/messages/${messageId}`, auth: true });
+}
+
+function updateDirectedMessageStatus(messageId, status) {
+  return request({ url: `/v2/messages/${messageId}/status`, method: 'PUT', data: { status }, auth: true });
+}
+
+function createDirectedReply(messageId, content) {
+  return request({ url: `/v2/messages/${messageId}/reply`, method: 'POST', data: { content }, auth: true });
+}
+
+// V1 方法保留供旧页面源码使用；V2 页面不调用未鉴权接口。
 
 function sendMessage(data) {
   return request({ url: '/message/send', method: 'POST', data });
@@ -144,6 +172,12 @@ module.exports = {
   getParentStudents,
   getStudentTeachers,
   getTeacherClasses,
+  sendDirectedMessage,
+  getParentMessages,
+  getTeacherMessages,
+  getDirectedMessageDetail,
+  updateDirectedMessageStatus,
+  createDirectedReply,
   sendMessage,
   getMessageList,
   getMessageDetail,

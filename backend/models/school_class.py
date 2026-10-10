@@ -16,8 +16,8 @@ class SchoolClass(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     grade: Mapped[int] = mapped_column(Integer, nullable=False)
-    name: Mapped[str] = mapped_column(String, nullable=False)
-    school_year: Mapped[str] = mapped_column(String, nullable=False)
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    school_year: Mapped[str] = mapped_column(String(16), nullable=False)
     create_time: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.now, nullable=False
     )

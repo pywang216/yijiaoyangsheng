@@ -5,7 +5,7 @@ import secrets
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
-from database import Base, engine
+from database import engine, initialize_database
 from models.parent_student import ParentStudent
 from models.school_class import SchoolClass
 from models.student import Student
@@ -53,7 +53,7 @@ def _demo_password_hash() -> str:
 
 def seed_users(database_engine: Engine = engine) -> None:
     """按稳定业务标识补齐演示数据；再次执行不会重复插入。"""
-    Base.metadata.create_all(bind=database_engine)
+    initialize_database(database_engine)
     with Session(database_engine) as db:
         classes = {}
         for class_name in ("2班", "3班"):

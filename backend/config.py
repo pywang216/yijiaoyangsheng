@@ -6,6 +6,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
+def legacy_message_api_enabled() -> bool:
+    """只有显式设为 true 才暴露未鉴权的旧消息接口。"""
+    return os.getenv("ENABLE_LEGACY_MESSAGE_API", "").strip().lower() == "true"
+
+
 WORK_TIMEZONE = os.getenv("WORK_TIMEZONE", "Asia/Shanghai")
 WORK_START_TIME = os.getenv("WORK_START_TIME", "09:00")
 WORK_END_TIME = os.getenv("WORK_END_TIME", "18:00")

@@ -16,7 +16,7 @@ class ParentStudent(Base):
     student_id: Mapped[int] = mapped_column(
         ForeignKey("students.id"), primary_key=True
     )
-    relation: Mapped[str] = mapped_column(String, nullable=False)
+    relation: Mapped[str] = mapped_column(String(32), nullable=False)
 
     parent: Mapped[User] = relationship(back_populates="parent_links")
     student: Mapped["Student"] = relationship(back_populates="parent_links")

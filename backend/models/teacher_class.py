@@ -20,7 +20,7 @@ class TeacherClass(Base):
         ForeignKey("users.id"), nullable=False
     )
     class_id: Mapped[int] = mapped_column(ForeignKey("classes.id"), nullable=False)
-    subject: Mapped[str] = mapped_column(String, nullable=False)
+    subject: Mapped[str] = mapped_column(String(64), nullable=False)
     is_head_teacher: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     teacher: Mapped[User] = relationship(back_populates="teaching_assignments")
