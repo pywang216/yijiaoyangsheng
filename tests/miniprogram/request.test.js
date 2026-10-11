@@ -13,7 +13,8 @@ function loadRequest(mode) {
     exports: {
       API_MODE: mode,
       LOCAL_BASE_URL: 'http://127.0.0.1:8000',
-      CLOUD_SERVICE: 'jiaxiao-api'
+      CLOUD_ENV_ID: 'test-cloud-env',
+      CLOUD_SERVICE: 'jiaxiao-api-v2'
     }
   };
   return require(requestPath);
@@ -31,7 +32,7 @@ function mockWx() {
       redirects.push(options.url);
       if (options.complete) options.complete();
     },
-    cloud: {}
+    cloud: { init() {} }
   };
   return { storage, redirects };
 }
@@ -60,6 +61,8 @@ test('本地请求复用封装，登录不带 Token，受保护请求自动带 B
 test('云端模式继续使用 callContainer 和 X-WX-SERVICE', async () => {
   mockWx();
   const calls = [];
+  const initCalls = [];
+  wx.cloud.init = (options) => { initCalls.push(options); };
   wx.cloud.callContainer = async (options) => {
     calls.push(options);
     return { statusCode: 200, data: [] };
@@ -69,10 +72,138 @@ test('云端模式继续使用 callContainer 和 X-WX-SERVICE', async () => {
   await api.getTeacherClasses();
   await api.getTeacherMessages(7);
   assert.equal(calls[0].path, '/teacher/classes');
-  assert.equal(calls[0].header['X-WX-SERVICE'], 'jiaxiao-api');
+  assert.equal(calls[0].header['X-WX-SERVICE'], 'jiaxiao-api-v2');
+  assert.deepEqual(calls[0].config, { env: 'test-cloud-env' });
+  assert.deepEqual(initCalls, [{ env: 'test-cloud-env' }]);
   assert.equal(calls[0].header.Authorization, 'Bearer cloud-test-token');
   assert.equal(calls[1].path, '/v2/teacher/messages?class_id=7');
   assert.equal(calls[1].header.Authorization, 'Bearer cloud-test-token');
+});
+
+test('SERVICE_NOT_READY 仅重试 GET 一次，POST 留言不自动重发', async () => {
+  mockWx();
+  let calls = 0;
+  const warnings = [];
+  const oldWarn = console.warn;
+  console.warn = (...values) => { warnings.push(values); };
+  try {
+    wx.cloud.callContainer = async () => {
+      calls += 1;
+      if (calls === 1) {
+        throw { errCode: -500001, errMsg: 'SERVICE_NOT_READY Bearer secret-token private-message' };
+      }
+      return { statusCode: 200, data: [] };
+    };
+    const api = loadRequest('cloud');
+    api.setToken('secret-token');
+    assert.deepEqual(await api.getParentMessages(), []);
+    assert.equal(calls, 2);
+    assert.equal(warnings[0][1].errMsg, 'SERVICE_NOT_READY');
+    assert.equal(warnings[0][1].errCode, -500001);
+    assert.doesNotMatch(JSON.stringify(warnings), /secret-token|private-message/);
+
+    calls = 0;
+    wx.cloud.callContainer = async () => {
+      calls += 1;
+      throw { errMsg: 'SERVICE_NOT_READY' };
+    };
+    await assert.rejects(api.sendDirectedMessage({ student_id: 1, recipient_teacher_id: 6, message: '私密留言' }),
+      /先刷新“我的留言”检查/);
+    assert.equal(calls, 1);
+
+    calls = 0;
+    wx.cloud.callContainer = async () => {
+      calls += 1;
+      throw { errMsg: 'SERVICE_TIMEOUT' };
+    };
+    await assert.rejects(api.sendDirectedMessage({ student_id: 1, recipient_teacher_id: 6, message: '私密留言' }),
+      /避免重复提交/);
+    assert.equal(calls, 1);
+  } finally {
+    console.warn = oldWarn;
+  }
+});
+
+test('超时、403、500 与云服务访问限制给出不同提示', async () => {
+  mockWx();
+  const api = loadRequest('cloud');
+  api.setToken('test-token');
+  let calls = 0;
+  wx.cloud.callContainer = async () => {
+    calls += 1;
+    throw { errMsg: 'SERVICE_TIMEOUT' };
+  };
+  await assert.rejects(api.getParentStudents(), (error) => error.code === 'SERVICE_TIMEOUT');
+  assert.equal(calls, 2);
+
+  wx.cloud.callContainer = async () => ({ statusCode: 403, data: {} });
+  await assert.rejects(api.getParentStudents(), (error) => error.statusCode === 403 && /无权限/.test(error.message));
+  wx.cloud.callContainer = async () => ({ statusCode: 500, data: {} });
+  await assert.rejects(api.getParentStudents(), (error) => error.statusCode === 500 && /服务处理失败/.test(error.message));
+  wx.cloud.callContainer = async () => { throw { errCode: -501000, errMsg: 'cloud.callContainer:fail' }; };
+  await assert.rejects(api.getParentStudents(), /云服务访问受限/);
+  assert.equal(api.getToken(), 'test-token');
+});
+
+test('不同体验账号使用同一云服务配置，仅 Bearer Token 不同', async () => {
+  mockWx();
+  const calls = [];
+  wx.cloud.callContainer = async (options) => {
+    calls.push(options);
+    return { statusCode: 200, data: [] };
+  };
+  const api = loadRequest('cloud');
+  api.setToken('parent-test-token');
+  await api.getParentStudents();
+  api.setToken('teacher-test-token');
+  await api.getTeacherClasses();
+  assert.deepEqual(calls.map((call) => call.config), [
+    { env: 'test-cloud-env' }, { env: 'test-cloud-env' }
+  ]);
+  assert.deepEqual(calls.map((call) => call.header['X-WX-SERVICE']), [
+    'jiaxiao-api-v2', 'jiaxiao-api-v2'
+  ]);
+  assert.deepEqual(calls.map((call) => call.header.Authorization), [
+    'Bearer parent-test-token', 'Bearer teacher-test-token'
+  ]);
+});
+
+test('云网关用 HTTP 响应返回 SERVICE_NOT_READY 时也只重试 GET 一次', async () => {
+  mockWx();
+  let calls = 0;
+  wx.cloud.callContainer = async () => {
+    calls += 1;
+    return calls === 1
+      ? { statusCode: 503, data: { code: 'SERVICE_NOT_READY' } }
+      : { statusCode: 200, data: [] };
+  };
+  const api = loadRequest('cloud');
+  api.setToken('test-token');
+  assert.deepEqual(await api.getTeacherClasses(), []);
+  assert.equal(calls, 2);
+});
+
+test('callContainer 抛出 HTTP 401 时清除会话，登录接口 403 不误报密码错误', async () => {
+  const { redirects } = mockWx();
+  wx.cloud.callContainer = async () => { throw { statusCode: 401 }; };
+  const api = loadRequest('cloud');
+  api.setToken('expired-token');
+  await assert.rejects(api.getParentStudents(), (error) => error.statusCode === 401);
+  assert.equal(api.getToken(), '');
+  assert.deepEqual(redirects, ['/pages/login/login']);
+
+  wx.cloud.callContainer = async () => ({ statusCode: 403, data: {} });
+  await assert.rejects(api.loginUser('demo', 'example-password'), /云服务访问受限/);
+});
+
+test('身份复核遇连接失败时返回登录页并保留 Token 以便重试', async () => {
+  const { redirects } = mockWx();
+  wx.cloud.callContainer = async () => { throw { errCode: -1, errMsg: 'network fail' }; };
+  const api = loadRequest('cloud');
+  api.setToken('still-valid-token');
+  await assert.rejects(api.getCurrentUser(), /网络连接失败/);
+  assert.deepEqual(redirects, ['/pages/login/login']);
+  assert.equal(api.getToken(), 'still-valid-token');
 });
 
 test('受保护接口返回 401 时清除 Token 并进入登录页', async () => {

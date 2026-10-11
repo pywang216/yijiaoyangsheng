@@ -3,14 +3,37 @@ const { test } = require('node:test');
 
 const requestPath = require.resolve('../../miniprogram/utils/request');
 const sessionPath = require.resolve('../../miniprogram/utils/session');
+const configPath = require.resolve('../../miniprogram/utils/config');
 
 test('V2 从登录页启动且不暴露可切换角色的 tabBar 或旧页面', () => {
   const appConfig = require('../../miniprogram/app.json');
+  assert.equal(appConfig.entryPagePath, 'pages/login/login');
   assert.equal(appConfig.pages[0], 'pages/login/login');
   assert.equal(appConfig.tabBar, undefined);
   assert.deepEqual(appConfig.pages, [
     'pages/login/login', 'pages/v2-parent/home', 'pages/v2-teacher/home'
   ]);
+});
+
+test('旧二维码路径回到登录页，云初始化失败也不阻断页面启动', () => {
+  const appPath = require.resolve('../../miniprogram/app');
+  mockModule(configPath, { API_MODE: 'cloud' });
+  mockModule(requestPath, { initCloud() { throw new Error('cloud init failed'); } });
+  delete require.cache[appPath];
+  let app;
+  const redirects = [];
+  const oldWarn = console.warn;
+  console.warn = () => {};
+  global.App = (value) => { app = value; };
+  global.wx = { reLaunch: ({ url }) => { redirects.push(url); } };
+  try {
+    require(appPath);
+    assert.doesNotThrow(() => app.onLaunch());
+    app.onPageNotFound({ path: 'pages/parent/parent', isEntryPage: true });
+    assert.deepEqual(redirects, ['/pages/login/login']);
+  } finally {
+    console.warn = oldWarn;
+  }
 });
 
 function mockModule(path, exports) {
@@ -79,6 +102,22 @@ test('重启时复核已有 Token，并按后端教师角色进入', async () =>
   await page.onLoad();
   assert.equal(openedRole, 'teacher');
   assert.equal(page.data.isChecking, false);
+});
+
+test('无 Token 与 Token 网络复核失败时登录表单仍可见', async () => {
+  let token = '';
+  const page = loadPage('../../miniprogram/pages/login/login', {
+    getToken: () => token,
+    getCurrentUser: async () => { throw new Error('网络连接失败，请稍后重试。'); }
+  }, { openRoleHome: () => { throw new Error('不应跳转'); } });
+  await page.onLoad();
+  assert.equal(page.data.isChecking, false);
+  assert.equal(page.data.error, '');
+  token = 'existing-token';
+  await page.onLoad();
+  assert.equal(page.data.isChecking, false);
+  assert.equal(page.data.canRetrySession, true);
+  assert.match(page.data.error, /网络连接失败/);
 });
 
 test('家长切换两个孩子时，只显示接口返回的对应班级和教师', async () => {
